@@ -18,7 +18,27 @@
 - `hcopen icon download <id> --out <file>`
 - `hcopen icon export <id>`
 
+## 安装
+
+```bash
+npm install -g github:huaweicloud-mate/hcopen-cli
+```
+
+如果已经发布到 npm，也可以直接：
+
+```bash
+npm install -g @huaweicloud-mate/hcopen-cli
+```
+
 ## 运行方式
+
+```bash
+hcopen
+hcopen roadmap list --json
+hcopen icon show open-capability --json
+```
+
+如果还没全局安装，也可以直接跑：
 
 ```bash
 node bin/hcopen.js
@@ -26,7 +46,7 @@ node bin/hcopen.js roadmap list --json
 node bin/hcopen.js icon show open-capability --json
 ```
 
-如果你把它安装到本地，命令名就是 `hcopen`。
+安装后命令名就是 `hcopen`。
 
 ## 数据来源
 

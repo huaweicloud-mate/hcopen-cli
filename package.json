@@ -1,17 +1,44 @@
 {
-  "name": "hcopen-cli",
+  "name": "@huaweicloud-mate/hcopen-cli",
   "version": "0.1.0",
   "description": "hcopen first-draft CLI for roadmap and icon catalogs",
   "license": "UNLICENSED",
   "type": "commonjs",
+  "main": "src/cli.js",
   "bin": {
     "hcopen": "bin/hcopen.js"
   },
+  "files": [
+    "bin",
+    "src",
+    "data",
+    "assets",
+    "README.md"
+  ],
   "scripts": {
     "test": "node --test",
     "start": "node bin/hcopen.js"
   },
   "engines": {
-    "node": ">=24"
+    "node": ">=18"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/huaweicloud-mate/hcopen-cli.git"
+  },
+  "bugs": {
+    "url": "https://github.com/huaweicloud-mate/hcopen-cli/issues"
+  },
+  "homepage": "https://open.topxtopx.com/",
+  "keywords": [
+    "huawei-cloud",
+    "open-capability",
+    "cli",
+    "roadmap",
+    "icon",
+    "agent"
+  ],
+  "publishConfig": {
+    "access": "public"
   }
 }
