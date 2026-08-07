@@ -1,0 +1,57 @@
+const path = require('node:path');
+
+const { parseArgs } = require('./lib/args');
+const { renderHelp, renderGroupHelp, renderError } = require('./lib/render');
+const { runRoadmap } = require('./commands/roadmap');
+const { runIcon } = require('./commands/icon');
+
+function main(argv, runtime = {}) {
+  const { options, positionals } = parseArgs(argv);
+  const cwd = runtime.cwd || process.cwd();
+  const env = runtime.env || process.env;
+  const dataDir = options.dataDir || env.HCOPEN_DATA_DIR || path.join(cwd, 'data');
+
+  if (options.help || positionals.length === 0) {
+    return {
+      exitCode: 0,
+      stdout: renderHelp(),
+      stderr: '',
+    };
+  }
+
+  const [group, ...rest] = positionals;
+
+  if (group === 'roadmap') {
+    const result = runRoadmap(rest, options, { cwd, dataDir });
+    if (result.help) {
+      return {
+        exitCode: 0,
+        stdout: renderGroupHelp('roadmap'),
+        stderr: '',
+      };
+    }
+    return result;
+  }
+
+  if (group === 'icon') {
+    const result = runIcon(rest, options, { cwd, dataDir });
+    if (result.help) {
+      return {
+        exitCode: 0,
+        stdout: renderGroupHelp('icon'),
+        stderr: '',
+      };
+    }
+    return result;
+  }
+
+  return {
+    exitCode: 1,
+    stdout: '',
+    stderr: renderError(`unknown command: ${group}`),
+  };
+}
+
+module.exports = {
+  main,
+};

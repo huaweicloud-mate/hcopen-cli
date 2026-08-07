@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0",
+  "content_version": "2026-08-07",
+  "generated_at": "2026-08-07T09:00:00+08:00",
+  "source": {
+    "site": "open.topxtopx.com",
+    "route": "/openplatform/icons.html"
+  },
+  "id": "open-capability",
+  "name": "Open Capability",
+  "service": "openplatform",
+  "meaning": "开放能力门户",
+  "tags": ["portal", "capability", "brand"],
+  "license": {
+    "type": "proprietary",
+    "usage": "internal-and-portal"
+  },
+  "variants": [
+    {
+      "id": "svg-line",
+      "format": "svg",
+      "style": "line",
+      "size": "64px",
+      "download_url": "/assets/icons/open-capability.svg",
+      "asset_path": "assets/icons/open-capability.svg",
+      "checksum": "sha256-placeholder-open-capability",
+      "width": 64,
+      "height": 64
+    }
+  ],
+  "source_url": "https://open.topxtopx.com/openplatform/icons.html"
+}

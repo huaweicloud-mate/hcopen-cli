@@ -1,0 +1,17 @@
+{
+  "name": "hcopen-cli",
+  "version": "0.1.0",
+  "description": "hcopen first-draft CLI for roadmap and icon catalogs",
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "bin": {
+    "hcopen": "bin/hcopen.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "start": "node bin/hcopen.js"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

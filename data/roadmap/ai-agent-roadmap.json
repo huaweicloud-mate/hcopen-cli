@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "content_version": "2026-08-07",
+  "generated_at": "2026-08-07T09:00:00+08:00",
+  "source": {
+    "site": "open.topxtopx.com",
+    "route": "/openplatform/ai-agent-roadmap.html"
+  },
+  "id": "ai-agent-roadmap",
+  "slug": "ai-agent-roadmap",
+  "title": "AI Agent Roadmap",
+  "summary": "把学习路径拆成可执行的小颗粒最佳实践。",
+  "audience": ["developers", "agents"],
+  "difficulty": "beginner",
+  "estimated_minutes": 45,
+  "tags": ["agent", "roadmap", "best-practice"],
+  "prerequisites": ["会使用命令行", "了解基础云服务概念"],
+  "related_icons": ["open-capability", "learning-path"],
+  "related_skills": ["scenario-planning", "validation"],
+  "steps": [
+    {
+      "id": "step-1",
+      "title": "识别场景",
+      "intent": "把用户目标压缩成一个清晰场景。",
+      "description": "先把目标写成一句话，再拆出边界、输入和验收标准。",
+      "inputs": ["业务目标", "受众", "约束"],
+      "outputs": ["场景一句话描述"],
+      "verification": ["别人可以在 10 秒内复述场景"],
+      "recommended_skill_refs": ["openplatform:brainstorming"],
+      "automation_level": "low",
+      "notes": "这是所有后续能力编排的起点。"
+    },
+    {
+      "id": "step-2",
+      "title": "拆成小颗粒能力",
+      "intent": "把场景拆成可执行的最小步骤。",
+      "description": "每一步只做一件事，并且可以单独验证。",
+      "inputs": ["场景一句话描述"],
+      "outputs": ["步骤列表", "步骤顺序"],
+      "verification": ["每一步都能对应一个明确的结果"],
+      "recommended_skill_refs": ["openplatform:task-decomposition"],
+      "automation_level": "medium",
+      "notes": "这一步最适合被抽成 Skill。"
+    },
+    {
+      "id": "step-3",
+      "title": "包装成可复用能力",
+      "intent": "把小颗粒步骤变成可复用的 Skill 候选。",
+      "description": "补齐输入、输出、前置条件、错误处理和验证方式。",
+      "inputs": ["步骤列表", "验证标准"],
+      "outputs": ["Skill 草案"],
+      "verification": ["Skill 草案可被另一名开发者直接复用"],
+      "recommended_skill_refs": ["openplatform:skill-packaging"],
+      "automation_level": "medium",
+      "notes": "如果已经足够稳定，就优先做成 Skill。"
+    }
+  ]
+}

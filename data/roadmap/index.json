@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0",
+  "content_version": "2026-08-07",
+  "generated_at": "2026-08-07T09:00:00+08:00",
+  "source": {
+    "site": "open.topxtopx.com",
+    "route": "/openplatform/ai-agent-roadmap.html"
+  },
+  "items": [
+    {
+      "id": "ai-agent-roadmap",
+      "slug": "ai-agent-roadmap",
+      "title": "AI Agent Roadmap",
+      "summary": "把学习路径拆成可执行的小颗粒最佳实践。",
+      "audience": ["developers", "agents"],
+      "difficulty": "beginner",
+      "estimated_minutes": 45,
+      "tags": ["agent", "roadmap", "best-practice"],
+      "prerequisites": ["会使用命令行", "了解基础云服务概念"],
+      "related_icons": ["open-capability", "learning-path"],
+      "related_skills": ["scenario-planning", "validation"]
+    }
+  ]
+}

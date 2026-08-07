@@ -1,0 +1,179 @@
+const fs = require('node:fs');
+const path = require('node:path');
+
+const { loadSectionIndex, loadSectionItem, searchItems } = require('../lib/manifest');
+const {
+  createEnvelope,
+  toJson,
+  renderIconList,
+  renderIconShow,
+  renderDownload,
+} = require('../lib/render');
+
+function pickVariant(item, requestedVariant) {
+  if (!item.variants || item.variants.length === 0) {
+    return null;
+  }
+
+  if (!requestedVariant) {
+    return item.variants[0];
+  }
+
+  return item.variants.find((variant) => variant.id === requestedVariant || variant.format === requestedVariant) || item.variants[0];
+}
+
+function runIcon(argv, options, context) {
+  const action = argv[0];
+  const subject = argv[1];
+
+  if (!action || action === '--help') {
+    return {
+      exitCode: 0,
+      stdout: '',
+      stderr: '',
+      help: true,
+    };
+  }
+
+  const index = loadSectionIndex(context.dataDir, 'icons');
+  const baseManifest = {
+    schema_version: index.schema_version || '1.0',
+    content_version: index.content_version,
+    generated_at: index.generated_at,
+    source: index.source,
+  };
+  const format = options.format || 'text';
+
+  if (action === 'list') {
+    const items = index.items || [];
+    const envelope = createEnvelope({
+      command: 'icon list',
+      manifest: baseManifest,
+      data: { items },
+    });
+
+    return {
+      exitCode: 0,
+      stdout: format === 'json' ? toJson(envelope) : renderIconList(items),
+      stderr: '',
+    };
+  }
+
+  if (action === 'search') {
+    if (!subject) {
+      return {
+        exitCode: 3,
+        stdout: '',
+        stderr: 'icon search requires a keyword\n',
+      };
+    }
+
+    const items = searchItems(index.items || [], subject, [
+      'id',
+      'name',
+      'service',
+      'meaning',
+      'tags',
+      'source_url',
+    ]);
+    const envelope = createEnvelope({
+      command: 'icon search',
+      manifest: baseManifest,
+      data: { query: subject, items },
+    });
+
+    return {
+      exitCode: 0,
+      stdout: format === 'json' ? toJson(envelope) : renderIconList(items),
+      stderr: '',
+    };
+  }
+
+  if (action === 'show' || action === 'export' || action === 'download') {
+    if (!subject) {
+      return {
+        exitCode: 3,
+        stdout: '',
+        stderr: `${action} requires an icon id\n`,
+      };
+    }
+
+    try {
+      const item = loadSectionItem(context.dataDir, 'icons', subject);
+
+      if (action === 'download') {
+        const variant = pickVariant(item, options.variant);
+
+        if (!variant) {
+          return {
+            exitCode: 3,
+            stdout: '',
+            stderr: `icon ${subject} has no downloadable variants\n`,
+          };
+        }
+
+        const rootDir = path.resolve(context.dataDir, '..');
+        const sourcePath = path.join(rootDir, variant.asset_path);
+        const outPath = options.out
+          ? path.resolve(context.cwd, options.out)
+          : path.resolve(context.cwd, path.basename(variant.asset_path));
+
+        fs.mkdirSync(path.dirname(outPath), { recursive: true });
+        fs.copyFileSync(sourcePath, outPath);
+
+        const download = {
+          icon_id: item.id,
+          variant: {
+            id: variant.id,
+            format: variant.format,
+            style: variant.style,
+            size: variant.size,
+            download_url: variant.download_url,
+          },
+          written_to: outPath,
+          bytes: fs.statSync(outPath).size,
+        };
+
+        const envelope = createEnvelope({
+          command: 'icon download',
+          manifest: item,
+          data: { download },
+        });
+
+        return {
+          exitCode: 0,
+          stdout: format === 'json' ? toJson(envelope) : renderDownload(download),
+          stderr: '',
+        };
+      }
+
+      const envelope = createEnvelope({
+        command: `icon ${action}`,
+        manifest: item,
+        data: { item },
+      });
+
+      return {
+        exitCode: 0,
+        stdout: format === 'json' ? toJson(envelope) : renderIconShow(item),
+        stderr: '',
+      };
+    } catch (error) {
+      return {
+        exitCode: 2,
+        stdout: '',
+        stderr: `icon ${subject} not found\n`,
+      };
+    }
+  }
+
+  return {
+    exitCode: 1,
+    stdout: '',
+    stderr: `unknown icon command: ${action}\n`,
+  };
+}
+
+module.exports = {
+  runIcon,
+};
