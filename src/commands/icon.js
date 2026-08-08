@@ -22,6 +22,22 @@ function pickVariant(item, requestedVariant) {
   return item.variants.find((variant) => variant.id === requestedVariant || variant.format === requestedVariant) || item.variants[0];
 }
 
+function resolveOutputPath(cwd, out, assetPath) {
+  const fileName = path.basename(assetPath);
+
+  if (!out) {
+    return path.resolve(cwd, fileName);
+  }
+
+  const resolvedOut = path.resolve(cwd, out);
+
+  if (fs.existsSync(resolvedOut) && fs.statSync(resolvedOut).isDirectory()) {
+    return path.join(resolvedOut, fileName);
+  }
+
+  return resolvedOut;
+}
+
 function runIcon(argv, options, context) {
   const action = argv[0];
   const subject = argv[1];
@@ -107,66 +123,10 @@ function runIcon(argv, options, context) {
       };
     }
 
+    let item;
+
     try {
-      const item = loadSectionItem(context.dataDir, 'icons', subject);
-
-      if (action === 'download') {
-        const variant = pickVariant(item, options.variant);
-
-        if (!variant) {
-          return {
-            exitCode: 3,
-            stdout: '',
-            stderr: `icon ${subject} has no downloadable variants\n`,
-          };
-        }
-
-        const rootDir = path.resolve(context.dataDir, '..');
-        const sourcePath = path.join(rootDir, variant.asset_path);
-        const outPath = options.out
-          ? path.resolve(context.cwd, options.out)
-          : path.resolve(context.cwd, path.basename(variant.asset_path));
-
-        fs.mkdirSync(path.dirname(outPath), { recursive: true });
-        fs.copyFileSync(sourcePath, outPath);
-
-        const download = {
-          icon_id: item.id,
-          variant: {
-            id: variant.id,
-            format: variant.format,
-            style: variant.style,
-            size: variant.size,
-            download_url: variant.download_url,
-          },
-          written_to: outPath,
-          bytes: fs.statSync(outPath).size,
-        };
-
-        const envelope = createEnvelope({
-          command: 'icon download',
-          manifest: item,
-          data: { download },
-        });
-
-        return {
-          exitCode: 0,
-          stdout: format === 'json' ? toJson(envelope) : renderDownload(download),
-          stderr: '',
-        };
-      }
-
-      const envelope = createEnvelope({
-        command: `icon ${action}`,
-        manifest: item,
-        data: { item },
-      });
-
-      return {
-        exitCode: 0,
-        stdout: format === 'json' ? toJson(envelope) : renderIconShow(item),
-        stderr: '',
-      };
+      item = loadSectionItem(context.dataDir, 'icons', subject);
     } catch (error) {
       return {
         exitCode: 2,
@@ -174,6 +134,70 @@ function runIcon(argv, options, context) {
         stderr: `icon ${subject} not found\n`,
       };
     }
+
+    if (action === 'download') {
+      const variant = pickVariant(item, options.variant);
+
+      if (!variant) {
+        return {
+          exitCode: 3,
+          stdout: '',
+          stderr: `icon ${subject} has no downloadable variants\n`,
+        };
+      }
+
+      const rootDir = path.resolve(context.dataDir, '..');
+      const sourcePath = path.join(rootDir, variant.asset_path);
+      const outPath = resolveOutputPath(context.cwd, options.out, variant.asset_path);
+
+      try {
+        fs.mkdirSync(path.dirname(outPath), { recursive: true });
+        fs.copyFileSync(sourcePath, outPath);
+      } catch (error) {
+        return {
+          exitCode: 1,
+          stdout: '',
+          stderr: `failed to write icon ${subject}: ${error.message}\n`,
+        };
+      }
+
+      const download = {
+        icon_id: item.id,
+        variant: {
+          id: variant.id,
+          format: variant.format,
+          style: variant.style,
+          size: variant.size,
+          download_url: variant.download_url,
+        },
+        written_to: outPath,
+        bytes: fs.statSync(outPath).size,
+      };
+
+      const envelope = createEnvelope({
+        command: 'icon download',
+        manifest: item,
+        data: { download },
+      });
+
+      return {
+        exitCode: 0,
+        stdout: format === 'json' ? toJson(envelope) : renderDownload(download),
+        stderr: '',
+      };
+    }
+
+    const envelope = createEnvelope({
+      command: `icon ${action}`,
+      manifest: item,
+      data: { item },
+    });
+
+    return {
+      exitCode: 0,
+      stdout: format === 'json' ? toJson(envelope) : renderIconShow(item),
+      stderr: '',
+    };
   }
 
   return {

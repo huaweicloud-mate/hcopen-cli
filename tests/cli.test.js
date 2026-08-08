@@ -131,6 +131,18 @@ test('icon download copies the requested asset to an output file', () => {
   assert.match(svg, /<svg/i);
 });
 
+test('icon download accepts an output directory', () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hcopen-cli-'));
+  const result = runCli(['icon', 'download', 'open-capability', '--out', tempDir, '--json']);
+
+  assert.equal(result.exitCode, 0);
+
+  const payload = parseJson(result.stdout);
+  const expectedPath = path.join(tempDir, 'open-capability.svg');
+  assert.equal(payload.download.written_to, expectedPath);
+  assert.equal(fs.existsSync(expectedPath), true);
+});
+
 test('uses package data when invoked outside the project directory', () => {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hcopen-cwd-'));
   const env = { ...process.env };
