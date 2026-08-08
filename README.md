@@ -11,12 +11,12 @@
 - `hcopen roadmap list`
 - `hcopen roadmap show <id>`
 - `hcopen roadmap search <keyword>`
-- `hcopen roadmap export <id>`
+- `hcopen roadmap export <id> [--out <file>]`
 - `hcopen icon list`
 - `hcopen icon show <id>`
 - `hcopen icon search <keyword>`
-- `hcopen icon download <id> --out <file>`
-- `hcopen icon export <id>`
+- `hcopen icon download <id> [--out <file-or-dir>]`
+- `hcopen icon export <id> [--out <file>]`
 
 ## 安装
 
@@ -36,6 +36,8 @@ npm install -g @huaweicloud-mate/hcopen-cli
 hcopen
 hcopen roadmap list --json
 hcopen icon show open-capability --json
+hcopen icon download open-capability
+hcopen icon export open-capability --out open-capability.json
 ```
 
 如果还没全局安装，也可以直接跑：
@@ -44,6 +46,7 @@ hcopen icon show open-capability --json
 node bin/hcopen.js
 node bin/hcopen.js roadmap list --json
 node bin/hcopen.js icon show open-capability --json
+node bin/hcopen.js icon download open-capability
 ```
 
 安装后命令名就是 `hcopen`。
@@ -76,6 +79,9 @@ JSON 输出会带上这些字段：
 `roadmap list` / `icon list` 返回 `items`。  
 `show` / `export` 返回 `item`。  
 `download` 返回 `download`。
+
+`download` 不要求你先写目录，默认落到当前目录并自动命名。  
+`export` 默认输出到 stdout，传 `--out` 才写文件。
 
 ## 设计取向
 

@@ -10,10 +10,7 @@ const binPath = path.join(rootDir, 'bin', 'hcopen.js');
 const dataDir = path.join(rootDir, 'data');
 
 function runCli(args, overrides = {}) {
-  const env = overrides.env || {
-    ...process.env,
-    HCOPEN_DATA_DIR: dataDir,
-  };
+  const env = overrides.env || process.env;
   const result = spawnSync(process.execPath, [binPath, ...args], {
     cwd: overrides.cwd || rootDir,
     encoding: 'utf8',
@@ -145,12 +142,9 @@ test('icon download accepts an output directory', () => {
 
 test('uses package data when invoked outside the project directory', () => {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hcopen-cwd-'));
-  const env = { ...process.env };
-  delete env.HCOPEN_DATA_DIR;
 
   const result = runCli(['icon', 'list', '--json'], {
     cwd: tempDir,
-    env,
   });
 
   assert.equal(result.exitCode, 0);
@@ -162,15 +156,67 @@ test('uses package data when invoked outside the project directory', () => {
 
 test('invalid icon command returns a helpful error instead of reading user cwd data', () => {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hcopen-cwd-'));
-  const env = { ...process.env };
-  delete env.HCOPEN_DATA_DIR;
 
   const result = runCli(['icon', 'out', 'C://'], {
     cwd: tempDir,
-    env,
   });
 
   assert.equal(result.exitCode, 1);
   assert.match(result.stderr, /unknown icon command: out/);
   assert.match(result.stderr, /hcopen icon download <id> --out <file>/);
+});
+
+test('icon download writes into the current directory when --out is omitted', () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hcopen-download-'));
+
+  const result = runCli(['icon', 'download', 'open-capability', '--json'], {
+    cwd: tempDir,
+  });
+
+  assert.equal(result.exitCode, 0);
+
+  const payload = parseJson(result.stdout);
+  const expectedPath = path.join(tempDir, 'open-capability.svg');
+  assert.equal(payload.download.written_to, expectedPath);
+  assert.equal(fs.existsSync(expectedPath), true);
+});
+
+test('icon export writes a JSON file when --out is provided', () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hcopen-export-'));
+  const outputPath = path.join(tempDir, 'open-capability.json');
+
+  const result = runCli(['icon', 'export', 'open-capability', '--out', outputPath, '--json'], {
+    cwd: tempDir,
+  });
+
+  assert.equal(result.exitCode, 0);
+
+  const payload = parseJson(result.stdout);
+  assert.equal(payload.command, 'icon export');
+  assert.equal(payload.written_to, outputPath);
+  assert.equal(fs.existsSync(outputPath), true);
+
+  const exported = JSON.parse(fs.readFileSync(outputPath, 'utf8'));
+  assert.equal(exported.command, 'icon export');
+  assert.equal(exported.item.id, 'open-capability');
+});
+
+test('roadmap export writes a JSON file when --out is provided', () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hcopen-export-'));
+  const outputPath = path.join(tempDir, 'ai-agent-roadmap.json');
+
+  const result = runCli(['roadmap', 'export', 'ai-agent-roadmap', '--out', outputPath, '--json'], {
+    cwd: tempDir,
+  });
+
+  assert.equal(result.exitCode, 0);
+
+  const payload = parseJson(result.stdout);
+  assert.equal(payload.command, 'roadmap export');
+  assert.equal(payload.written_to, outputPath);
+  assert.equal(fs.existsSync(outputPath), true);
+
+  const exported = JSON.parse(fs.readFileSync(outputPath, 'utf8'));
+  assert.equal(exported.command, 'roadmap export');
+  assert.equal(exported.item.id, 'ai-agent-roadmap');
 });

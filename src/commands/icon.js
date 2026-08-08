@@ -38,6 +38,20 @@ function resolveOutputPath(cwd, out, assetPath) {
   return resolvedOut;
 }
 
+function resolveExportPath(cwd, out, defaultFileName) {
+  if (!out) {
+    return null;
+  }
+
+  const resolvedOut = path.resolve(cwd, out);
+
+  if (fs.existsSync(resolvedOut) && fs.statSync(resolvedOut).isDirectory()) {
+    return path.join(resolvedOut, defaultFileName);
+  }
+
+  return resolvedOut;
+}
+
 function runIcon(argv, options, context) {
   const action = argv[0];
   const subject = argv[1];
@@ -183,6 +197,46 @@ function runIcon(argv, options, context) {
       return {
         exitCode: 0,
         stdout: format === 'json' ? toJson(envelope) : renderDownload(download),
+        stderr: '',
+      };
+    }
+
+    if (action === 'export') {
+      const exportPath = resolveExportPath(context.cwd, options.out, `${item.id}.json`);
+      const envelope = createEnvelope({
+        command: 'icon export',
+        manifest: item,
+        data: { item },
+      });
+
+      if (exportPath) {
+        try {
+          fs.mkdirSync(path.dirname(exportPath), { recursive: true });
+          fs.writeFileSync(exportPath, toJson(envelope), 'utf8');
+        } catch (error) {
+          return {
+            exitCode: 1,
+            stdout: '',
+            stderr: `failed to write icon export ${subject}: ${error.message}\n`,
+          };
+        }
+
+        const exported = createEnvelope({
+          command: 'icon export',
+          manifest: item,
+          data: { item, written_to: exportPath },
+        });
+
+        return {
+          exitCode: 0,
+          stdout: format === 'json' ? toJson(exported) : toJson(exported),
+          stderr: '',
+        };
+      }
+
+      return {
+        exitCode: 0,
+        stdout: toJson(envelope),
         stderr: '',
       };
     }

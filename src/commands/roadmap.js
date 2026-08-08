@@ -1,3 +1,6 @@
+const fs = require('node:fs');
+const path = require('node:path');
+
 const { loadSectionIndex, loadSectionItem, searchItems } = require('../lib/manifest');
 const {
   createEnvelope,
@@ -5,6 +8,20 @@ const {
   renderRoadmapList,
   renderRoadmapShow,
 } = require('../lib/render');
+
+function resolveExportPath(cwd, out, defaultFileName) {
+  if (!out) {
+    return null;
+  }
+
+  const resolvedOut = path.resolve(cwd, out);
+
+  if (fs.existsSync(resolvedOut) && fs.statSync(resolvedOut).isDirectory()) {
+    return path.join(resolvedOut, defaultFileName);
+  }
+
+  return resolvedOut;
+}
 
 function runRoadmap(argv, options, context) {
   const action = argv[0];
@@ -97,8 +114,49 @@ function runRoadmap(argv, options, context) {
 
     try {
       const item = loadSectionItem(context.dataDir, 'roadmap', subject);
+
+      if (action === 'export') {
+        const exportPath = resolveExportPath(context.cwd, options.out, `${item.id}.json`);
+        const envelope = createEnvelope({
+          command: 'roadmap export',
+          manifest: item,
+          data: { item },
+        });
+
+        if (exportPath) {
+          try {
+            fs.mkdirSync(path.dirname(exportPath), { recursive: true });
+            fs.writeFileSync(exportPath, toJson(envelope), 'utf8');
+          } catch (error) {
+            return {
+              exitCode: 1,
+              stdout: '',
+              stderr: `failed to write roadmap export ${subject}: ${error.message}\n`,
+            };
+          }
+
+          const exported = createEnvelope({
+            command: 'roadmap export',
+            manifest: item,
+            data: { item, written_to: exportPath },
+          });
+
+          return {
+            exitCode: 0,
+            stdout: toJson(exported),
+            stderr: '',
+          };
+        }
+
+        return {
+          exitCode: 0,
+          stdout: toJson(envelope),
+          stderr: '',
+        };
+      }
+
       const envelope = createEnvelope({
-        command: `roadmap ${action}`,
+        command: 'roadmap show',
         manifest: item,
         data: { item },
       });
