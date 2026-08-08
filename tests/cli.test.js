@@ -9,14 +9,15 @@ const rootDir = path.resolve(__dirname, '..');
 const binPath = path.join(rootDir, 'bin', 'hcopen.js');
 const dataDir = path.join(rootDir, 'data');
 
-function runCli(args) {
+function runCli(args, overrides = {}) {
+  const env = overrides.env || {
+    ...process.env,
+    HCOPEN_DATA_DIR: dataDir,
+  };
   const result = spawnSync(process.execPath, [binPath, ...args], {
-    cwd: rootDir,
+    cwd: overrides.cwd || rootDir,
     encoding: 'utf8',
-    env: {
-      ...process.env,
-      HCOPEN_DATA_DIR: dataDir,
-    },
+    env,
   });
 
   return {
@@ -128,4 +129,36 @@ test('icon download copies the requested asset to an output file', () => {
 
   const svg = fs.readFileSync(outputPath, 'utf8');
   assert.match(svg, /<svg/i);
+});
+
+test('uses package data when invoked outside the project directory', () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hcopen-cwd-'));
+  const env = { ...process.env };
+  delete env.HCOPEN_DATA_DIR;
+
+  const result = runCli(['icon', 'list', '--json'], {
+    cwd: tempDir,
+    env,
+  });
+
+  assert.equal(result.exitCode, 0);
+
+  const payload = parseJson(result.stdout);
+  assert.equal(payload.command, 'icon list');
+  assert.equal(payload.items[0].id, 'open-capability');
+});
+
+test('invalid icon command returns a helpful error instead of reading user cwd data', () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hcopen-cwd-'));
+  const env = { ...process.env };
+  delete env.HCOPEN_DATA_DIR;
+
+  const result = runCli(['icon', 'out', 'C://'], {
+    cwd: tempDir,
+    env,
+  });
+
+  assert.equal(result.exitCode, 1);
+  assert.match(result.stderr, /unknown icon command: out/);
+  assert.match(result.stderr, /hcopen icon download <id> --out <file>/);
 });

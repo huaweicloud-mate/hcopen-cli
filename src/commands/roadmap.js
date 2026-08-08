@@ -9,6 +9,7 @@ const {
 function runRoadmap(argv, options, context) {
   const action = argv[0];
   const subject = argv[1];
+  const knownActions = new Set(['list', 'search', 'show', 'export']);
 
   if (!action || action === '--help') {
     return {
@@ -16,6 +17,14 @@ function runRoadmap(argv, options, context) {
       stdout: '',
       stderr: '',
       help: true,
+    };
+  }
+
+  if (!knownActions.has(action)) {
+    return {
+      exitCode: 1,
+      stdout: '',
+      stderr: `unknown roadmap command: ${action}\nTry: hcopen roadmap list\n`,
     };
   }
 

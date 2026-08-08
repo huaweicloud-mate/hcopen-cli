@@ -25,6 +25,7 @@ function pickVariant(item, requestedVariant) {
 function runIcon(argv, options, context) {
   const action = argv[0];
   const subject = argv[1];
+  const knownActions = new Set(['list', 'search', 'show', 'export', 'download']);
 
   if (!action || action === '--help') {
     return {
@@ -32,6 +33,14 @@ function runIcon(argv, options, context) {
       stdout: '',
       stderr: '',
       help: true,
+    };
+  }
+
+  if (!knownActions.has(action)) {
+    return {
+      exitCode: 1,
+      stdout: '',
+      stderr: `unknown icon command: ${action}\nTry: hcopen icon download <id> --out <file>\n`,
     };
   }
 

@@ -9,7 +9,8 @@ function main(argv, runtime = {}) {
   const { options, positionals } = parseArgs(argv);
   const cwd = runtime.cwd || process.cwd();
   const env = runtime.env || process.env;
-  const dataDir = options.dataDir || env.HCOPEN_DATA_DIR || path.join(cwd, 'data');
+  const packageDataDir = path.join(__dirname, '..', 'data');
+  const dataDir = options.dataDir || env.HCOPEN_DATA_DIR || packageDataDir;
 
   if (options.help || positionals.length === 0) {
     return {
