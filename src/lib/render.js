@@ -23,6 +23,7 @@ function renderHelp() {
     '命令:',
     '  roadmap   学习路径和最佳实践',
     '  icon      图标资源库',
+    '  template  KooCLI 模板导出',
     '',
     '常用选项:',
     '  --json            输出 JSON',
@@ -54,6 +55,19 @@ function renderGroupHelp(group) {
       '  hcopen icon search <keyword>',
       '  hcopen icon download <id>',
       '  hcopen icon export <id>',
+    ].join('\n') + '\n';
+  }
+
+  if (group === 'template') {
+    return [
+      'hcopen template - KooCLI 模板管理',
+      '',
+      '将 roadmap 导出为 KooCLI 兼容的模板 ZIP。',
+      '',
+      '用法:',
+      '  hcopen template list',
+      '  hcopen template export <id>  [--out <dir>]',
+      '  hcopen template export all  [--out <dir>]',
     ].join('\n') + '\n';
   }
 
@@ -133,6 +147,21 @@ function renderError(message) {
   return `${message}\n`;
 }
 
+function renderTemplateList(items) {
+  const lines = ['KooCLI-compatible templates (from roadmaps):'];
+
+  if (!items.length) {
+    lines.push('  (empty)');
+    return `${lines.join('\n')}\n`;
+  }
+
+  for (const item of items) {
+    lines.push(`  - ${item.id}: ${item.title} (${item.difficulty}, ~${item.estimated_minutes}min)`);
+  }
+
+  return `${lines.join('\n')}\n`;
+}
+
 module.exports = {
   createEnvelope,
   toJson,
@@ -143,5 +172,6 @@ module.exports = {
   renderIconList,
   renderIconShow,
   renderDownload,
+  renderTemplateList,
   renderError,
 };

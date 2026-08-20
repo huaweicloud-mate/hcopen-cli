@@ -4,6 +4,7 @@ const { parseArgs } = require('./lib/args');
 const { renderHelp, renderGroupHelp, renderError } = require('./lib/render');
 const { runRoadmap } = require('./commands/roadmap');
 const { runIcon } = require('./commands/icon');
+const { runTemplate } = require('./commands/template');
 
 function main(argv, runtime = {}) {
   const { options, positionals } = parseArgs(argv);
@@ -40,6 +41,18 @@ function main(argv, runtime = {}) {
       return {
         exitCode: 0,
         stdout: renderGroupHelp('icon'),
+        stderr: '',
+      };
+    }
+    return result;
+  }
+
+  if (group === 'template') {
+    const result = runTemplate(rest, options, { cwd, dataDir });
+    if (result.help) {
+      return {
+        exitCode: 0,
+        stdout: renderGroupHelp('template'),
         stderr: '',
       };
     }

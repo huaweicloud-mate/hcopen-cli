@@ -220,3 +220,100 @@ test('roadmap export writes a JSON file when --out is provided', () => {
   assert.equal(exported.command, 'roadmap export');
   assert.equal(exported.item.id, 'ai-agent-roadmap');
 });
+
+test('template list returns roadmaps as templateable items', () => {
+  const result = runCli(['template', 'list', '--json']);
+
+  assert.equal(result.exitCode, 0);
+
+  const payload = parseJson(result.stdout);
+  assert.equal(payload.command, 'template list');
+  assert.equal(payload.schema_version, '1.0');
+  assert.ok(Array.isArray(payload.items));
+  assert.equal(payload.items.length, 1);
+  assert.equal(payload.items[0].id, 'ai-agent-roadmap');
+  assert.equal(payload.items[0].title, 'AI Agent Roadmap');
+});
+
+test('template export generates a KooCLI-compatible ZIP', () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hcopen-template-'));
+
+  const result = runCli(['template', 'export', 'ai-agent-roadmap', '--out', tempDir, '--json']);
+
+  assert.equal(result.exitCode, 0);
+
+  const payload = parseJson(result.stdout);
+  assert.equal(payload.command, 'template export');
+  assert.equal(payload.export.template_id, 'ai-agent-roadmap');
+  assert.ok(fs.existsSync(payload.export.written_to), 'ZIP file should exist');
+  assert.ok(payload.export.written_to.endsWith('-koocli-template.zip'));
+  assert.ok(payload.export.bytes > 0, 'ZIP should not be empty');
+});
+
+test('template export generates ZIP with README.md and .sh inside', () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hcopen-template-'));
+
+  const result = runCli(['template', 'export', 'ai-agent-roadmap', '--out', tempDir]);
+  assert.equal(result.exitCode, 0);
+
+  const zipPath = path.join(tempDir, 'ai-agent-roadmap-koocli-template.zip');
+  assert.ok(fs.existsSync(zipPath));
+
+  // Use a child process to list ZIP contents (works on Node 18+ via tar or powershell)
+  const { execSync } = require('child_process');
+  let zipListing;
+
+  // Try to list zip contents
+  zipListing = require('child_process').execSync(
+    `powershell -NoProfile -Command "& { Add-Type -Assembly System.IO.Compression.FileSystem; $zip = [System.IO.Compression.ZipFile]::OpenRead('${zipPath.replace(/'/g, "''")}'); $zip.Entries.FullName; $zip.Dispose() }"`,
+    { encoding: 'utf8', timeout: 15000 }
+  ).trim();
+
+  assert.match(zipListing, /README\.md/);
+  assert.match(zipListing, /ai-agent-roadmap\.sh/);
+});
+
+test('template export all generates ZIPs for all roadmaps', () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hcopen-template-all-'));
+
+  const result = runCli(['template', 'export', 'all', '--out', tempDir, '--json']);
+
+  assert.equal(result.exitCode, 0);
+
+  const payload = parseJson(result.stdout);
+  assert.equal(payload.command, 'template export-all');
+  assert.ok(Array.isArray(payload.exports));
+  assert.equal(payload.exports.length, 1);
+  assert.equal(payload.exports[0].template_id, 'ai-agent-roadmap');
+});
+
+test('template list text output is human-readable', () => {
+  const result = runCli(['template', 'list']);
+
+  assert.equal(result.exitCode, 0);
+  assert.match(result.stdout, /KooCLI-compatible templates/);
+  assert.match(result.stdout, /ai-agent-roadmap/);
+});
+
+test('template export missing id returns error', () => {
+  const result = runCli(['template', 'export']);
+
+  assert.equal(result.exitCode, 3);
+  assert.match(result.stderr, /template export requires a roadmap id/);
+});
+
+test('template export unknown id returns error', () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hcopen-template-'));
+
+  const result = runCli(['template', 'export', 'nonexistent-roadmap', '--out', tempDir]);
+
+  assert.equal(result.exitCode, 2);
+  assert.match(result.stderr, /nonexistent-roadmap not found/);
+});
+
+test('unknown template command returns error', () => {
+  const result = runCli(['template', 'unknown-cmd']);
+
+  assert.equal(result.exitCode, 1);
+  assert.match(result.stderr, /unknown template command/);
+});
